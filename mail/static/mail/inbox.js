@@ -1,167 +1,189 @@
-document.addEventListener('DOMContentLoaded', function() {
-
+document.addEventListener("DOMContentLoaded", function () {
   // Use buttons to toggle between views
-  document.querySelector('#inbox').addEventListener('click', () => load_mailbox('inbox'));
-  document.querySelector('#sent').addEventListener('click', () => load_mailbox('sent'));
-  document.querySelector('#archived').addEventListener('click', () => load_mailbox('archive'));
-  document.querySelector('#compose').addEventListener('click', compose_email);
-  document.querySelector('#compose-form').addEventListener('submit', (event) => submitEmail());
+  document
+    .querySelector("#inbox")
+    .addEventListener("click", () => load_mailbox("inbox"));
+  document
+    .querySelector("#sent")
+    .addEventListener("click", () => load_mailbox("sent"));
+  document
+    .querySelector("#archived")
+    .addEventListener("click", () => load_mailbox("archive"));
+  document.querySelector("#compose").addEventListener("click", compose_email);
+
+  // On Email Submit
+  document
+    .querySelector("#compose-form")
+    .addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitEmail();
+    });
+
   // By default, load the inbox
-  load_mailbox('inbox');
+  load_mailbox("inbox");
 });
 
 function submitEmail() {
-
-  console.log("STEP2");
-
-  fetch('/emails', {
-    method: 'POST',
+  fetch("/emails", {
+    method: "POST",
     body: JSON.stringify({
-        recipients: 'pim@pim.com',
-        subject: 'Meeting time',
-        body: 'How about we meet tomorrow at 3pm?'
-    })
+      recipients: document.getElementById("compose-recipients").value,
+      subject: document.getElementById("compose-subject").value,
+      body: document.getElementById("compose-body").value,
+    }),
   })
-  .then(response => response.json())
-  .then(result => {
+    .then((response) => response.json())
+    .then((result) => {
       // Print result
       console.log(result);
-  });
+      load_mailbox("sent");
+    });
 }
 
 function compose_email() {
-
   // Show compose view and hide other views
-  document.querySelector('#emails-view').style.display = 'none';
-  document.querySelector('#compose-view').style.display = 'block';
+  blockEverything();
+  document.querySelector("#compose-view").style.display = "block";
 
   // Clear out composition fields
-  document.querySelector('#compose-recipients').value = '';
-  document.querySelector('#compose-subject').value = '';
-  document.querySelector('#compose-body').value = '';
+  document.querySelector("#compose-recipients").value = "";
+  document.querySelector("#compose-subject").value = "";
+  document.querySelector("#compose-body").value = "";
+}
 
-  //On form submit get submission
-  //then idk but you need a seperate event listener type thingy
+function compose_email_reply(email_id) {
+  // Show compose view and hide other views
+  blockEverything();
+  document.querySelector("#compose-view").style.display = "block";
 
-  /*
-  console.log("step1");
-      document.querySelector('compose-form').onsubmit = function() {
-          fetch('/emails', {
-            method: 'POST',
-            body: JSON.stringify({
-                recipients: 'pim@pim.com',
-                subject: 'TEST time',
-                body: 'How about we meet tomorrow at 3pm?'
-            })
-          })
-          .then(response => response.json())
-          .then(result => {
-            // Print result
-            console.log(result);
-          });
-      };*/
+  fetch("/emails/" + email_id)
+    .then((response) => response.json())
+    .then((email) => {
+      document.querySelector("#compose-recipients").value = email.sender;
+      if (email.subject.slice(0, 4) === "Re: "){
+        document.querySelector("#compose-subject").value = email.subject;
+      } else {
+        document.querySelector("#compose-subject").value = "Re: " + email.subject;
+      }
+      document.querySelector("#compose-body").value = "On " + email.timestamp + " " + email.sender + " wrote:\n" + email.body;
+    });
 }
 
 function load_mailbox(mailbox) {
-  
+
   // Show the mailbox and hide other views
-  document.querySelector('#emails-view').style.display = 'block';
-  document.querySelector('#compose-view').style.display = 'none';
-
-  let listedEmails = '';
-
-  fetch('/emails/inbox')
-  .then(response => response.json())
-  .then(emails => {
-      // Print emails
-
-      for (const email of emails){
-        listedEmails = listedEmails + `<p>From: ${email.sender}</p>` + `<h4>Subject: ${email.subject}</h4>`;
-
-        //console.log(listedEmails + `TEST`);
-      }
-      document.querySelector('#emails-view').innerHTML = `<h3><u>${mailbox.charAt(0).toUpperCase() + mailbox.slice(1)}</u></h3>` + listedEmails;
-
-  });
+  blockEverything();
+  document.querySelector("#emails-view").style.display = "block";
 
   // Show the mailbox name
-  document.querySelector('#emails-view').innerHTML = `<h3><u>${mailbox.charAt(0).toUpperCase() + mailbox.slice(1)}</u></h3>`;
+  document.querySelector("#emails-view").innerHTML =
+    `<h3><u>${mailbox.charAt(0).toUpperCase() + mailbox.slice(1)}</u></h3>`;
+
+  fetch("/emails/" + mailbox, {
+    method: "GET",
+  })
+    .then((response) => response.json())
+    .then((emails) => {
+      // Print emails
+
+      for (const email of emails) {
+
+        const new_email = document.createElement("button");
+        new_email.className = "email-container";
+        new_email.innerHTML = `<div class="email-sender">From: ${email.sender}</div><div class="email-subject">Subject: ${email.subject}</div><div class="email-timestamp">Sent: ${email.timestamp}</div>`;
+        new_email.id = email.id;
+
+        if (email.read == false) {
+          new_email.className = "email-container";
+        } else {
+          new_email.className = "email-container email-container-read";
+        }
+
+        document.querySelector("#emails-view").append(new_email);
+      }
+
+      const buttons = document.querySelectorAll(".email-container");
+
+      buttons.forEach((button) => {
+        button.addEventListener("click", (event) => {
+          load_email(event.target.id, mailbox);
+        });
+      });
+    });
 }
 
-/*
-//Only run is page is loaded
-document.addEventListener('DOMContentLoaded', function() {
-  //Get specific form
-  const form = document.getElementById('compose-form');
+function load_email(email_id, mailbox) {
 
-  //listen for when specified form is submitted
-  form.addEventListener('submit', function(event) {
-    //make sure the submission is post
-    if (event.target.method.toLowerCase() === 'post'){
-      var nameValue = document.getElementById("compose-subject").value;
+  fetch('/emails/'+email_id)
+    .then((response) => response.json())
+    .then((email) => {
+      const inner = `<div>
+            <p><b>From:</b> ${email.sender}</p>
+            <p><b>To:</b> ${email.recipients}</p>
+            <p><b>Subject:</b> ${email.subject}</p>
+            <p><b>Timestamp:</b> ${email.timestamp}</p>
+        </div>
+        <div>${email.body}</div>`;
+      document.querySelector("#email-view").innerHTML = inner;
 
-      console.log(nameValue);
-      
-      fetch('/emails', {
-            method: 'POST',
-            body: JSON.stringify({
-                recipients: document.getElementById("compose-recipients").value,
-                subject: document.getElementById("compose-subject").value,
-                body: document.getElementById("compose-body").value
-            })
-          })
-          .then(response => response.json())
-          .then(result => {
-            // Print result
-            console.log(result);
+      blockEverything();
+      document.querySelector("#email-view").style.display = "block";
+
+      const element = document.createElement("button");
+      element.innerHTML = "Reply";
+      element.id = "reply";
+      element.classList = "btn btn-sm btn-outline-primary email-nav-div";
+      element.addEventListener("click", function () {
+        compose_email_reply(email_id);
+      });
+      document.querySelector("#email-view").append(element);
+
+      console.log(mailbox);
+
+      if (mailbox != "sent") {
+        const archive = document.createElement("button");
+        archive.id = "archive";
+        archive.classList = "btn btn-sm btn-outline-primary email-nav-div";
+        if (email.archived === false) {
+          archive.innerHTML = "Archive";
+          archive.addEventListener("click", function () {
+            archive_email(email_id, true);
           });
-    }
-  });
-});
-
-document.addEventListener('DOMContentLoaded', function() {
-  //Get specific form
-  const form = document.getElementById('compose-form');
-
-  //listen for when specified form is submitted
-  form.addEventListener('submit', function(event) {
-    //make sure the submission is post
-    if (event.target.method.toLowerCase() === 'post'){
-      var nameValue = document.getElementById("compose-subject").value;
-
-      console.log(nameValue);
-      console.log("Recipiant: " + document.getElementById("compose-recipients").value);
-      console.log("Subject: " + document.getElementById("compose-subject").value);
-      console.log("Body: " + document.getElementById("compose-body").value);
-      
-      try {
-    const response = fetch('/emails', {
-            method: 'POST',
-            body: JSON.stringify({
-                recipients: document.getElementById("compose-recipients").value,
-                subject: document.getElementById("compose-subject").value,
-                body: document.getElementById("compose-body").value
-            })
-          })
-          .then(response => response.json())
-          .then(result => {
-            // Print result
-            console.log(result);
+        } else {
+          archive.innerHTML = "Unarchive";
+          archive.addEventListener("click", function () {
+            archive_email(email_id, false);
           });
-    
-    // Check if the server responded with an error code (404, 500, etc.)
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    
-    const data = response.json();
-    console.log(data);
-  } catch (error) {
-    // This will catch the "TypeError: NetworkError..." without crashing your app
-    console.error("The request failed completely. Check CORS, connection, or extensions.", error);
-  }
+        }
+        document.querySelector("#email-view").append(archive);
+      }
+      
+    });
 
+    fetch("/emails/" + email_id, {
+      method: "PUT",
+      body: JSON.stringify({
+        read: true,
+      })
+    });
+}
 
-    }
-  });
-});*/
+async function archive_email(email_id, archive) {
+
+  blockEverything();
+
+  fetch("/emails/" + email_id, {
+    method: "PUT",
+    body: JSON.stringify({
+      archived: archive,
+    }),
+  }).then(response => {
+      load_mailbox("inbox");
+    });
+}
+
+function blockEverything(){
+  document.querySelector("#emails-view").style.display = "none";
+  document.querySelector("#compose-view").style.display = "none";
+  document.querySelector("#email-view").style.display = "none";
+}

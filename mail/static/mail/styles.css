@@ -1,3 +1,61 @@
 textarea {
     min-height: 400px;
 }
+
+.email-container {
+    width: 40vw;
+    height: fit-content;
+    border-radius: 5px;
+    background-color: rgb(255, 255, 255);
+    border: 3px solid transparent;
+    margin: 20px;
+
+    padding: 10px;
+    border-color: #bdbdbd;
+
+    text-decoration: none;
+    text-align: left;
+}
+
+.email-container-read {
+    background-color: rgb(202, 202, 202);
+}
+
+button.email-container > * {
+    pointer-events: none;
+    /* Forces clicks to register on the button itself */
+}
+
+.email-container:hover {
+    border-color: #363636;
+}
+
+.fill-div {
+    display: block;
+    height: 100%;
+    width: 100%;
+    text-decoration: none;
+}
+
+.email-sender {
+    padding: none;
+    margin: none;
+    text-decoration: none;
+}
+
+.email-subject{
+    padding: none;
+    margin: none;
+    text-decoration: none;
+}
+
+.email-timestamp {
+    padding: none;
+    margin: none;
+    text-decoration: none;
+}
+
+.email-nav-div {
+    margin-top: 20px;
+    margin-right: 20px;
+}
